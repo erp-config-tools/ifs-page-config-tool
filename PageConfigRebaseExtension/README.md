@@ -7,6 +7,33 @@ Everything works as in the web version: PKCE sign-in with your own IFS user, the
 `PAGECONFIG_REBASE_HEALTH` quick report check, issues, review and decisions, publish-first rule,
 backup upload with its checks, import XML download, Recheck.
 
+## Install
+
+1. Download [PageConfigRebase.zip](https://github.com/erp-config-tools/ifs-page-config-tool/releases/latest/download/PageConfigRebase.zip)
+   (all versions: [Releases](https://github.com/erp-config-tools/ifs-page-config-tool/releases)).
+2. Unzip it to a folder you will keep (not Downloads or Temp: the browser loads the extension from there every time).
+3. In `chrome://extensions` or `edge://extensions`, turn on **Developer mode**, click **Load unpacked** and select
+   the folder. Pin the icon.
+
+On first sign-in to an environment, the browser asks to allow access to that IFS address only.
+
+Notes:
+- The browser may show a "developer mode extensions" warning at startup. This is expected for extensions loaded this way.
+- Company policy can block extensions loaded this way. Ask IT to allow or force-install it.
+- Updates are not automatic: download the new zip, replace the folder contents and click **reload** on the extension.
+
+## Set up an environment (once per environment)
+
+1. **Quick report** - a SQL quick report titled `PAGECONFIG_REBASE_HEALTH`, with the SQL from
+   [`report.sql`](../PageConfigRebase/public/report.sql) (one read-only `SELECT`). If it is missing or out of date,
+   the app shows the SQL to paste, with a **Copy SQL** button.
+2. **User access** - users need the `SqlQuickReports` and `QuickReports` projections and the quick report.
+   They sign in as themselves.
+3. **IAM client (only for sign-in without an IFS tab)** - a public client with Authorization Code + PKCE (S256)
+   and no secret, with the extension's redirect URI (below).
+
+With only steps 1 and 2 you can already use the extension from an IFS tab, with your existing IFS session.
+
 ## Two ways to start
 
 | Where you click the toolbar icon | What happens | Sign-in |
@@ -23,65 +50,34 @@ Session mode notes:
 - Same read-only rules in both modes: GET only, and only `QuickReports.svc`, `SqlQuickReports.svc/QuickReportSet`
   and `<Projection>.svc/$metadata`, checked both in the IFS tab and in the app.
 
-## Extension ID and redirect URI (PKCE mode)
+## Redirect URI (PKCE sign-in)
 
-> **Chrome Web Store / Edge Add-ons:** a store install gets the store's ID, not the one below, so its
-> redirect URI is `https://<store-id>.chromiumapp.org/` (the sign-in screen shows it). Build the upload with
-> `node build-store.js` (it removes `"key"`). See [store/LISTING.md](store/LISTING.md).
+The redirect URI is `https://<extension-id>.chromiumapp.org/`. The app's sign-in screen shows the exact URI
+for your install, with a **Copy** button. Add it to the IAM client (Solution Manager › Users and Permissions ›
+IAM Client Management) of each environment. Nothing else is needed on the IAM client (there is no Web Origins
+setting there; see "Invalid origin" below).
 
-The extension has a fixed ID (the public key is in `manifest.json`), so these never change:
+The extension ID, and so the redirect URI, depends on how the extension was installed: a store install gets
+the store's ID, and the release zip loaded unpacked gets an ID from its folder. If the ID changes (for example
+after loading it from a different folder), update the redirect URI on the IAM client.
 
-| | |
-|---|---|
-| Extension ID | `hfkbckejdhjjlbimefggndcmimonmkfp` |
-| Redirect URI | `https://hfkbckejdhjjlbimefggndcmimonmkfp.chromiumapp.org/*` |
+## For developers
 
-Add the redirect URI to the IAM client (Solution Manager › Users and Permissions › IAM Client
-Management) of each environment, next to `http://localhost:8080/` for the web version. If the field
-does not accept the `*` wildcard, use the exact form with the trailing slash:
-`https://hfkbckejdhjjlbimefggndcmimonmkfp.chromiumapp.org/`. The app's sign-in screen shows the URI
-with a **Copy** button. Nothing else is needed on the IAM client (there is no Web Origins setting there;
-see "Invalid origin" below).
+### Run from source
 
-Check in `edge://extensions` / `chrome://extensions` that the extension shows this ID. If it shows a
-different ID, the redirect URI is different too - remove the extension and load the folder again.
+1. `node sync.js` (copies the shared app files into `app/` - see "Shared source" below)
+2. In `chrome://extensions` or `edge://extensions`, turn on **Developer mode** → **Load unpacked** → select this
+   `PageConfigRebaseExtension` folder.
 
-## Set up an environment (once per environment)
+`manifest.json` in the source has a `"key"`, so a source install always gets the ID
+`hfkbckejdhjjlbimefggndcmimonmkfp` and the redirect URI `https://hfkbckejdhjjlbimefggndcmimonmkfp.chromiumapp.org/`,
+whoever loads it. The matching private key is not in this repository; `*.pem` is in `.gitignore`.
 
-1. **IAM client** - public client with PKCE, redirect URI above.
-2. **Quick report** - a SQL quick report titled `PAGECONFIG_REBASE_HEALTH`. If it is missing or out of date,
-   the app shows the SQL to paste, with a **Copy SQL** button.
-3. **User access** - users need the `SqlQuickReports` and `QuickReports` projections and the quick report.
-   They sign in as themselves.
+### Build the release zip
 
-## Share it with someone
-
-1. Run `node sync.js` so `app/` has the latest shared files.
-2. Zip the whole `PageConfigRebaseExtension` folder. The private key is outside the folder, so it is never
-   included.
-3. The recipient unzips it to a **permanent** folder (not Downloads/Temp - the browser loads it from there
-   every time), then: `edge://extensions` or `chrome://extensions` → **Developer mode** on →
-   **Load unpacked** → select the folder → pin the icon.
-
-Notes:
-- Everyone gets the same extension ID, so the same redirect URI works for everyone.
-- The browser may show a "developer mode extensions" warning at startup - expected for unpacked extensions.
-- Company policy can block unpacked extensions. Then publish it privately (Edge Add-ons / Chrome Web Store)
-  or ask IT to force-install it.
-- **Updates are not automatic:** send a new zip; the recipient replaces the folder contents and clicks
-  **reload** on the extension. The ID stays the same.
-
-The matching private key (`PageConfigRebaseExtension-private-key.pem`) is not in this repository and must
-never be committed (`*.pem` is in `.gitignore`). Keep it private.
-
-## Install (developer mode)
-
-1. `node sync.js` (copies the shared app files - see below)
-2. Chrome: `chrome://extensions` · Edge: `edge://extensions` → turn on **Developer mode**
-3. **Load unpacked** → select this `PageConfigRebaseExtension` folder
-4. Pin the icon. Click it to open the app; on an IFS tab the URL is filled in for you.
-
-On first sign-in to an environment, the browser asks to allow access to that IFS address only.
+`node build-store.js` writes `dist/PageConfigRebase-<version>.zip`: only the runtime files, with `"key"` removed
+from `manifest.json` (the stores refuse it). The release workflow runs the same script when the version in
+`manifest.json` changes.
 
 ## Shared source
 
@@ -141,8 +137,8 @@ After updating the extension files: `node sync.js`, then the reload arrow on the
 
 | Message | Cause | What to do |
 |---|---|---|
-| **Sign-in was cancelled or failed: Authorization page could not be loaded** | Keycloak refused the sign-in request (HTTP 400), usually "Invalid parameter: redirect_uri" | Check the redirect URI above is on the IAM client of the **client ID you entered**, and that the extension ID in `edge://extensions` is `hfkbckejdhjjlbimefggndcmimonmkfp`. To see Keycloak's real message, open `https://<ifs-host>/auth/realms/<realm>/protocol/openid-connect/auth?response_type=code&scope=openid&client_id=<client-id>&redirect_uri=https%3A%2F%2Fhfkbckejdhjjlbimefggndcmimonmkfp.chromiumapp.org%2F` in a tab (realm: `issuer` in `https://<ifs-host>/.well-known/openid-configuration`). |
-| **Invalid origin** after entering user name and password | Token request carried `Origin: chrome-extension://…` | Fixed in version 1.0.1 (the extension removes the header). Reload the extension; `edge://extensions` must show 1.0.1 or later. |
+| **Sign-in was cancelled or failed: Authorization page could not be loaded** | Keycloak refused the sign-in request (HTTP 400), usually "Invalid parameter: redirect_uri" | Check that the redirect URI shown on the sign-in screen is on the IAM client of the **client ID you entered**. To see Keycloak's real message, open `https://<ifs-host>/auth/realms/<realm>/protocol/openid-connect/auth?response_type=code&scope=openid&client_id=<client-id>&redirect_uri=<redirect-uri, URL-encoded>` in a tab (realm: `issuer` in `https://<ifs-host>/.well-known/openid-configuration`). |
+| **Invalid origin** after entering user name and password | Token request carried `Origin: chrome-extension://…` | The extension removes this header (see above). Make sure you use the latest version and reload the extension. |
 | **Access to … was not allowed** | The browser's permission prompt for the IFS address was declined | Sign in again and allow access. |
 | **"…xml" cannot be used as the backup … differs from the current published layout** | The uploaded file is not a current export. A common cause: the browser re-served an earlier download of the same export (the file is saved as "… (1).xml" but has the old content). | Export again in an **InPrivate/Incognito** window (or Ctrl+F5 first). Before uploading, check `<VERSION>` (line 14) is recent and the content contains your latest changes. |
 | **Not everything on this page is published** | A draft-only item, unpublished changes or a pending revert | Publish it in the page designer, or discard the draft, then **Recheck**. |

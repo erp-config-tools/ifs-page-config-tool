@@ -55,4 +55,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Page Configuration Rebase $v" \
             --latest \
-            --notes "Store upload zip for version $v (no \"key\" in manifest.json). Load it unpacked for a test, or upload it to the Chrome Web Store / Edge Add-ons. Privacy policy: https://erp-config-tools.github.io/ifs-page-config-tool/privacy-policy.html"
+            --notes "Page Configuration Rebase $v for Chrome and Edge. To install: unzip PageConfigRebase.zip to a folder you will keep, open chrome://extensions or edge://extensions, turn on Developer mode, click Load unpacked and select the folder. What changed: https://github.com/erp-config-tools/ifs-page-config-tool/blob/main/CHANGELOG.md. Privacy policy: https://erp-config-tools.github.io/ifs-page-config-tool/privacy-policy.html"
