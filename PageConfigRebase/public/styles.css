@@ -215,3 +215,35 @@ details.overrides .choice button { white-space: nowrap; }
 
 /* a term with an explanation on hover */
 .term { text-decoration: underline dashed; text-underline-offset: 3px; cursor: help; }
+
+/* expert mode switch (top bar) */
+.switch { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track { width: 30px; height: 17px; border-radius: 9px; background: var(--border); position: relative; transition: background .15s; flex: none; }
+.switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.switch input:checked + .track { background: var(--primary); }
+.switch input:checked + .track::after { transform: translateX(13px); }
+.switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* simple mode */
+.simple-count { font-size: 12.5px; font-weight: 600; }
+.simple-count.red { color: var(--err); } .simple-count.green { color: var(--ok); }
+.sstep { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 0 0 10px; }
+.sstep > header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; flex-wrap: wrap; }
+.sstep h3 { font-size: 14.5px; }
+.sstep .tick { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.sstep .ssum { color: var(--muted); font-size: 13px; }
+.sstep .sbody { padding: 0 14px 14px 46px; }
+.sstep .sbody > p { margin: 0 0 10px; }
+.sstep.current { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.sstep.current .tick { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
+.sstep.done .tick { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.sstep.locked { opacity: .55; }
+.sstep .row { margin-top: 10px; }
+.sdone { font-size: 15px; padding: 14px 16px; }
+.sgroup { margin: 0 0 12px -32px; }
+.sgroup > .title, .sproblem > .title { font-weight: 600; margin-bottom: 6px; }
+.sproblem { margin: 0 0 12px; }
+.sproblem > p { margin: 0 0 6px; color: var(--err); }
+.sfix { margin: 0 0 4px; padding-left: 20px; display: grid; gap: 4px; }
+.sfix li.warn { color: var(--warn); }

@@ -39,6 +39,7 @@ window and check `<VERSION>` (line 14) and the content before uploading.
 | Step | What happens |
 |---|---|
 | Connect | App URL + client ID. The token endpoint comes from `<URL>/.well-known/openid-configuration`. PKCE sign-in; tokens are kept in memory only. |
+| Expert mode | Switch in the top bar, **on** by default (remembered in the browser). **Off = simple mode**: the list shows only pages that need attention (no overrides, no up-to-date or custom pages), and a page is fixed in five steps that open one after another: **1** everything published, **2** decisions (only the rows that need a choice; "nothing to decide" when all is automatic; problems the tool can't get past stop here with their To fix), **3** your IFS export (same checks as expert mode), **4** download the import XML, **5** import and publish in IFS, then Recheck (warnings to fix after publishing are listed here). Overrides are never restored in simple mode. Switching the mode reloads the list and starts the open page again. |
 | Report check | Finds `PAGECONFIG_REBASE_HEALTH` and requires its SQL to match `report.sql` exactly (only line endings and trailing spaces are ignored). |
 | Page configurations | Lists **every** configured page, sorted by colour: **red** = needs attention (Behind, not published, …), **yellow** = healthy but **overridden**: at least one configured item hides, removes or changes core/cust (`OVERRIDDEN 2/3` = 2 of 3 items), **green** = up to date, nothing overridden. The page header shows the same count (**overridden items**). The list first reads only small columns (`$select`), then checks each page's layouts in the background; if IFS does not accept `$select`, it reads everything at once. Click a colour chip to show only those pages. |
 | Overrides (read-only) | Each item shows what its configuration hides or changes compared with what it is based on (core/cust, or global for other contexts): **hidden** (`"visible": false`), **removed** (an element the base has and the configuration doesn't), **changed** (a different value), shown as rows of chips; hover a chip for both values. For items being rebased, it shows the planned result, so a "Keep configuration" choice appears there at once. Elements the configuration only adds are not listed. |
@@ -63,8 +64,7 @@ Checks 2 and 3 only run when check 1 passed, so a failure there means the export
 this tool's SQL or format no longer matches this IFS version.
 | Recheck | Runs the report again and shows each item's issues before → after. |
 
-After importing: publish, then open the page in the page designer and save once so it
-assigns `@[DIFF]` ids to elements that came from core.
+After downloading: in IFS, import the file as a configuration file and publish it, then click **Recheck**.
 
 ### Merge rules worth knowing
 

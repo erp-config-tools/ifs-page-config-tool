@@ -3,6 +3,16 @@
 All notable changes to Page Configuration Rebase. Versions match `version` in
 `PageConfigRebaseExtension/manifest.json` and the [Releases](https://github.com/erp-config-tools/ifs-page-config-tool/releases).
 
+## 1.7.3 - 2026-12-16
+
+- **Expert mode** switch in the top bar, on by default and remembered in the browser.
+- **Simple mode** (Expert mode off): the list shows only the pages that need attention, and each page is fixed in
+  five steps that open one after another: everything published, decisions (only the rows that need a choice),
+  your IFS export, download the import XML, then import and publish in IFS and Recheck. Overrides are not shown
+  or restored in simple mode.
+- The health panel on an IFS tab explains that overridden items are shown only in Expert mode.
+- Import step wording: import the file in IFS as a configuration file, publish it, then Recheck.
+
 ## 1.6.2 - 2026-12-16
 
 First public release.

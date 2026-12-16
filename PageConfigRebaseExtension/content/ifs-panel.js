@@ -144,7 +144,8 @@
       const bh = state.behind, at = state.attention, o = state.overridden;
       const OVER_TIP = 'Overridden: the configuration hides, removes, moves or changes something that core/cust (or, for other contexts, ' +
         'the global configuration) has. That is not an error - the page works - but users do not get the core/cust version of those parts. ' +
-        'Open the full review to see them and, if you want, restore them.';
+        'Open the full review to see them and, if you want, restore them.\n\n' +
+        'Available only in Expert mode (on by default). If you switched Expert mode off in the full review, switch it on again to see overridden items.';
       const over = '<span class="term" title="' + esc(OVER_TIP) + '">overridden</span>';
       canOpen = bh > 0 || at > 0 || o > 0;
       body = (bh ? `<div class="note err count"><b class="num">${bh}</b> ${bh === 1 ? 'page is' : 'pages are'} behind</div>` : '') +

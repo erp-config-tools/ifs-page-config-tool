@@ -8,7 +8,8 @@
   const REPORT_TITLE = 'PAGECONFIG_REBASE_HEALTH';   // the quick report's title (stored in its Description field)
   const Merge = window.PageConfigMerge;
   const $ = id => document.getElementById(id);
-  const state = { reportId: null, expectedSql: null, pages: [], page: null, cols: undefined, noSelect: false, scanId: 0, toneFilter: null };
+  const state = { reportId: null, expectedSql: null, pages: [], page: null, cols: undefined, noSelect: false, scanId: 0, toneFilter: null,
+    expert: localStorage.getItem('pcr.expert') !== '0' };       // expert mode: on by default; off = simple, step-by-step mode
 
   // ---------- small helpers ----------
   function h(tag, attrs, ...kids) {
@@ -174,14 +175,26 @@
     // IFS did not accept $select: the rows already hold the layouts, so check them right away
     if (rows.length && rows[0].PUBLISHED_CONTENT !== undefined) state.pages.forEach(p => { p.over = summarise(rows.filter(r => r.MODEL_ID === p.model)); });
     // by default only the pages that need attention are shown (when there are any); the chips switch the view
-    state.toneFilter = state.pages.some(p => p.issues.size && !p.custom) ? 'red' : null;
+    const attention = state.pages.filter(p => p.issues.size && !p.custom);
+    state.toneFilter = attention.length ? 'red' : null;
+    // the open page starts again from scratch (no decisions, no upload); simple mode only keeps a page that needs attention
+    const keep = state.page && byModel.get(state.page.model);
+    const reopen = keep && (state.expert || attention.includes(keep));
+    if (!reopen) state.page = null;
     renderPageList();
-    if (!state.pages.some(p => p.issues.size && !p.custom)) {
-      $('detail').replaceChildren(h('div', { class: 'empty-state' }, h('div', { class: 'alert ok', text: state.pages.length
-        ? 'No page needs attention. Pages marked yellow are overridden: their configuration hides or changes core/cust. Select one to see what.'
-        : 'No page configurations found.' })));
-    } else if (state.page && byModel.has(state.page.model)) openPage(state.page.model);
-    scanOverrides(scan);
+    if (reopen) openPage(keep.model);
+    else $('detail').replaceChildren(emptyState(attention.length));
+    if (state.expert) scanOverrides(scan);           // simple mode never shows overrides, so it skips the background scan
+  }
+  function emptyState(attention) {
+    if (!state.pages.length) return h('div', { class: 'empty-state' }, h('div', { class: 'alert ok', text: 'No page configurations found.' }));
+    if (!state.expert) return h('div', { class: 'empty-state' }, attention
+      ? h('p', { text: 'Select a page on the left. It is fixed step by step.' })
+      : h('div', { class: 'alert ok' }, b('Nothing needs attention. '), 'Every page configuration is published and up to date. ' +
+        'Switch on Expert mode to see all page configurations, including overridden ones.'));
+    return h('div', { class: 'empty-state' }, attention
+      ? h('p', { text: 'Select a page on the left to review its configuration.' })
+      : h('div', { class: 'alert ok', text: 'No page needs attention. Pages marked yellow are overridden: their configuration hides or changes core/cust. Select one to see what.' }));
   }
   // what the published configurations of one page hide or replace, counted over its items
   function summarise(rows) {
@@ -228,6 +241,7 @@
       p.issues.size ? null : 'No action needed.', 'Open the page to see what is overridden.'].filter(x => x !== null).join('\n');
   }
   function renderPageList() {
+    if (!state.expert) return renderSimpleList();
     const f = $('filter').value.trim().toLowerCase();
     const counts = { red: 0, yellow: 0, green: 0, pending: 0, grey: 0 };
     state.pages.forEach(p => counts[tone(p)]++);
@@ -254,6 +268,21 @@
           t === 'green' ? h('span', { class: 'badge ok', text: 'UP TO DATE' }) : null,
           t === 'pending' ? h('span', { class: 'badge', text: 'CHECKING…' }) : null)))].filter(Boolean); }) :
       [h('li', { class: 'muted', text: state.pages.length ? 'No match.' : 'No page configurations found.' })]));
+  }
+  // simple mode: only the pages that need attention (plus the open one, so it stays visible once fixed); no chips, no overrides
+  function renderSimpleList() {
+    const f = $('filter').value.trim().toLowerCase();
+    const open = state.page && state.page.model;
+    const attention = state.pages.filter(p => p.issues.size && !p.custom);
+    $('list-summary').replaceChildren(h('span', { class: 'simple-count' + (attention.length ? ' red' : ' green') },
+      attention.length ? `${attention.length} page${attention.length === 1 ? ' needs' : 's need'} attention` : 'Nothing needs attention'));
+    const list = state.pages.filter(p => !p.custom && (p.issues.size || p.model === open) && (!f || p.name.toLowerCase().includes(f) || p.model.toLowerCase().includes(f)))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    $('page-list').replaceChildren(...(list.length ? list.map(p => h('li', null,
+      h('button', { type: 'button', class: 'tone-' + (p.issues.size ? 'red' : 'green'), 'aria-current': p.model === open ? 'true' : 'false', onclick: () => openPage(p.model) },
+        h('strong', { text: p.name }), h('span', { class: 'model', text: p.model }),
+        h('span', { class: 'badges' }, p.issues.size ? null : h('span', { class: 'badge ok', text: 'UP TO DATE' }))))) :
+      [h('li', { class: 'muted', text: attention.length ? 'No match.' : 'No page needs attention.' })]));
   }
   $('filter').addEventListener('input', renderPageList);
   $('btn-refresh').addEventListener('click', loadIssues);
@@ -346,6 +375,7 @@
   function renderPage() {
     const p = state.page, rows = p.rows;
     if (!rows.length) { $('detail').replaceChildren(h('div', { class: 'alert info', text: 'No configuration found for this page any more.' })); return; }
+    if (!state.expert) return renderSimplePage();
     const r0 = rows[0];
     const rebase = p.items.filter(i => i.mode === 'rebase');
     const conflicts = rebase.flatMap(i => i.result.changes.filter(c => !c.auto));
@@ -411,8 +441,7 @@
           restores ? ` · ${restores} override${restores === 1 ? '' : 's'} set to restore (optional)` : '']),
         step(!!p.backup, '3', ['in IFS, export this page configuration layout XML (or an App Configuration Package that contains it), then click ', b('1. Upload IFS export (backup)…')]),
         step(!!p.downloaded, '4', ['click ', b('2. Download import XML')]),
-        step(false, '5', ['in IFS, ', b('import it as an App Configuration Package and publish it')]),
-        step(false, '6', ['open the page in the page designer and save it once, then click ', b('Recheck'), ' here'])];
+        step(false, '5', ['in IFS, ', b('import it as a configuration file and publish it'), ', then click ', b('Recheck'), ' here'])];
       // collapsible: folded, the title line shows the next open step, so the bar takes little room
       const next = steps.find(li => !li.classList.contains('done'));
       const openList = localStorage.getItem('pcr.fixOpen') !== '0';
@@ -420,7 +449,7 @@
       note = h('div', null,
         h('button', { type: 'button', class: 'checklist-title', 'aria-expanded': String(openList), title: openList ? 'Hide the steps' : 'Show all steps', onclick: toggle },
           h('span', { class: 'chev', text: openList ? '▾' : '▸' }), b('To fix this page'),
-          !openList && next ? h('span', { class: 'next' }, ` · step ${next.querySelector('.tick').textContent} of 6: `, next.lastChild.cloneNode(true)) : null,
+          !openList && next ? h('span', { class: 'next' }, ` · step ${next.querySelector('.tick').textContent} of 5: `, next.lastChild.cloneNode(true)) : null,
           !openList && !next ? h('span', { class: 'next', text: ' · all steps done' }) : null),
         openList ? h('ol', { class: 'checklist' }, steps) : null);
     }
@@ -430,6 +459,98 @@
     $('detail').replaceChildren(...parts);
   }
 
+  // ---------- simple mode: one page, fixed step by step ----------
+  //  1 published?  2 decisions (only the rows that need a choice)  3 the user's IFS export  4 download  5 import, publish, Recheck
+  // A step opens only when the one before it is done. Overrides are not shown (and never restored) in simple mode.
+  function renderSimplePage() {
+    const p = state.page, rows = p.rows, r0 = rows[0], name = r0.PAGE_NAME || p.model;
+    const recheckBtn = (primary, text) => h('button', { class: 'btn' + (primary ? ' primary' : ''), type: 'button', onclick: recheck, text: text || 'Recheck' });
+    const head = h('div', { class: 'page-head' },
+      h('div', null, h('h1', { text: name }), h('div', { class: 'meta', text: p.model })),
+      h('div', { class: 'row' }, recheckBtn(false)));
+    const parts = [head];
+    const notesOf = it => [...it.notes, ...(it.metaMissing || []).map(m => ({ tone: 'warn',
+      what: ['Field ', b(m.attribute), ' no longer exists on ', m.entity, ', so the page may fail to load.'],
+      fix: ['open the page in the page designer (', mark(it.row.SCOPE_ID), ' context), remove field ', b(m.attribute), ' or replace it, and publish.'] }))];
+
+    if (rows.some(r => r.PAGE_TYPE === 'Custom')) {
+      parts.push(h('div', { class: 'note warn' }, h('p', null, b('Custom pages are not supported. ')),
+        toFix(['open the page in the page designer and fix it there, or switch on ', b('Expert mode'), ' to see the details.'], 'warn')));
+      return $('detail').replaceChildren(...parts);
+    }
+    const restores = p.items.reduce((n, i) => n + restoredIds(i).length, 0);
+    if (!restores && p.items.every(i => i.mode === 'unchanged' && !notesOf(i).length)) {
+      parts.push(h('div', { class: 'alert ok sdone' }, b(`Done: ${name} is up to date. `), 'Nothing to fix on this page.'));
+      return $('detail').replaceChildren(...parts);
+    }
+
+    const unpublished = p.items.filter(i => i.unpublished);
+    const blocked = p.items.filter(i => i.mode === 'error');
+    const rebase = p.items.filter(i => i.mode === 'rebase');
+    const withChoices = rebase.filter(i => i.result.changes.some(c => !c.auto));
+    const open = rebase.reduce((n, i) => n + openConflicts(i).length, 0);
+    const needsImport = rebase.length > 0 || restores > 0;
+    const after = p.items.flatMap(i => notesOf(i).filter(n => n.tone !== 'err'));
+    const done1 = !unpublished.length, done2 = done1 && !blocked.length && !open, done3 = done2 && !!p.backup, done4 = done3 && !!p.downloaded;
+    const step = (n, title, status, summary, body) => h('section', { class: 'sstep ' + status },
+      h('header', null, h('span', { class: 'tick', text: status === 'done' ? '✓' : String(n) }), h('h3', { text: title }),
+        summary ? h('span', { class: 'ssum' }, summary) : null),
+      status === 'locked' || !body ? null : h('div', { class: 'sbody' }, body));
+    const st = (done, prevDone) => done ? 'done' : prevDone ? 'current' : 'locked';
+
+    // 1. published
+    parts.push(step(1, 'Everything is published', st(done1, true), done1 ? 'Everything on this page is published.' : null, done1 ? null : [
+      h('p', null, 'Not published: ', unpublished.map((i, n) => [n ? ', ' : '', h('code', { text: i.key }), i.mode === 'excluded' ? ' (draft only)' : ' (unpublished changes)']), '.'),
+      p.recheck ? h('p', { class: 'muted', text: 'If you have just imported the import XML, it still needs to be published.' }) : null,
+      toFix(['in IFS, open the page in the page designer and ', b('publish'), ' it, or ', b('discard the draft'), ' if you don\'t need it. Then click ', b('Recheck'), '.'], 'err'),
+      h('div', { class: 'row' }, recheckBtn(true))]));
+
+    // 2. decisions (problems the tool cannot get past are shown here too)
+    const s2 = st(done2, done1);
+    const s2sum = !done1 ? null : blocked.length ? null : !withChoices.length
+      ? (rebase.length ? 'Nothing to decide: every change is applied automatically.' : 'Nothing to decide.')
+      : open ? `${open} of ${withChoices.reduce((n, i) => n + i.result.changes.filter(c => !c.auto).length, 0)} still to choose` : 'All choices made.';
+    const s2body = blocked.length ? [
+      ...blocked.flatMap(i => i.notes.filter(n => n.tone === 'err').map(n => h('div', { class: 'sproblem' },
+        h('div', { class: 'title' }, itemTitle(i.row)), h('p', null, n.what), toFix(n.fix, 'err')))),
+      h('div', { class: 'row' }, recheckBtn(true))]
+      : withChoices.length ? [
+        h('p', { class: 'muted', text: 'Both sides changed the same thing. For each one, choose which version to keep.' }),
+        ...withChoices.map(i => h('div', { class: 'sgroup' }, h('div', { class: 'title' }, itemTitle(i.row)), renderChanges(i, ctx(i.row), true)))] : null;
+    parts.push(step(2, 'Decisions', s2, s2sum, s2body));
+
+    if (!needsImport && done2) {
+      // e.g. only warnings: nothing for the import XML, just things to do in IFS
+      parts.push(step(3, 'Nothing to import', 'current', null, [
+        after.length ? h('ol', { class: 'sfix' }, after.map(n => h('li', null, n.what, ' ', h('strong', { text: 'To fix: ' }), capFirst(n.fix)))) : null,
+        h('div', { class: 'row' }, recheckBtn(true))]));
+      return $('detail').replaceChildren(...parts);
+    }
+
+    // 3. the user's own IFS export (backup)
+    const file = h('input', { type: 'file', accept: '.xml,.zip,application/xml,text/xml,application/zip', hidden: true, onchange: ev => { uploadBackup(ev.target.files[0]); ev.target.value = ''; } });
+    const banner = exportCheckBanner();
+    parts.push(step(3, 'Your IFS export', st(done3, done2), done3 ? ['Checked: ', h('code', { text: p.backup.label })] : null, done3 ? null : [
+      h('p', null, 'In IFS, export this page configuration layout XML, or an App Configuration Package that contains it. Then choose that file here. ' +
+        'It is your backup, and the tool checks it against what it read from IFS.'),
+      banner,
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => file.click(), text: banner ? 'Choose another file…' : 'Choose IFS export…' }), file)]));
+
+    // 4. download
+    const fileName = name + '_rebased.xml';
+    parts.push(step(4, 'Download the import XML', st(done4, done3), done4 ? ['Downloaded ', h('code', { text: fileName })] : null, [
+      done4 ? null : h('p', null, 'The import XML is your IFS export with the fixed layouts put in.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn' + (done4 ? '' : ' primary'), type: 'button', onclick: download, text: done4 ? 'Download again' : 'Download import XML' }))]));
+
+    // 5. import and publish in IFS, then Recheck
+    parts.push(step(5, 'Import and publish in IFS', done4 ? 'current' : 'locked', null, [
+      h('ol', { class: 'sfix' },
+        h('li', null, 'In IFS, import ', h('code', { text: fileName }), ' as a configuration file and ', b('publish'), ' it.'),
+        after.map(n => h('li', { class: 'warn' }, n.what, ' ', h('strong', { text: 'Also: ' }), capFirst(n.fix))),
+        h('li', null, 'Click ', b('Recheck'), '.')),
+      h('div', { class: 'row' }, recheckBtn(true))]));
+    $('detail').replaceChildren(...parts);
+  }
   // Step 1: the user's own IFS export of the page is required as the backup before the rebased XML.
   // The tool never generates the backup itself - it must come from IFS. Locked while anything is unpublished.
   function backupStep(locked) {
@@ -825,8 +946,9 @@
     'conflict-removed-config': `${cap(S)} removed it, ${B} changed it`, 'conflict-unmatched': 'Cannot match elements',
     'core-moved': `Moved by ${B}`, 'config-moved': `Moved by ${S} (kept)`, 'conflict-moved': `Both ${B} and ${S} changed the order`
   })[kind] || kind;
-  function renderChanges(it, c) {
-    const rows = it.result.changes.map(ch => {
+  // onlyDecisions: simple mode shows just the rows that need a choice
+  function renderChanges(it, c, onlyDecisions) {
+    const rows = it.result.changes.filter(ch => !onlyDecisions || !ch.auto).map(ch => {
       const open = !ch.auto && !it.decisions[ch.id];
       const isMove = /moved$/.test(ch.kind), order = isMove ? ' order' : '';
       const decision = ch.auto ? h('span', { class: 'badge ok', text: ch.kind === 'config-moved' ? 'kept' : 'automatic' }) : h('div', { class: 'choice', role: 'group', 'aria-label': 'Decision' },
@@ -1076,6 +1198,13 @@
     $('who-text').title = viaIfs ? 'Uses your IFS session from the IFS tab. To sign out, sign out in IFS.' : '';
     await checkReport();
   }
+  // Expert mode switch: changing it throws away the open page's progress and reloads everything in the other mode
+  $('in-expert').checked = state.expert;
+  $('in-expert').addEventListener('change', ev => {
+    state.expert = ev.target.checked;
+    localStorage.setItem('pcr.expert', state.expert ? '1' : '0');
+    if (!$('view-work').hidden) loadIssues();
+  });
   (async () => {
     try {
       if (await Auth.handleRedirect()) await afterLogin();

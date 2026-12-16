@@ -21,6 +21,10 @@ It only reads from IFS.
 4. **Rebase a page.** Make the decisions the review asks for, upload the page's IFS export as a backup,
    download the import XML, then import and publish it in IFS yourself. The tool never writes to IFS.
 
+**Expert mode** (the switch in the top bar, on by default) shows every page configuration with all details:
+overrides, layouts and change tables. Switch it off for **simple mode**: only the pages that need attention,
+each fixed in five steps that open one after another.
+
 To sign in without an open IFS tab, add an IAM client with PKCE (see the
 [extension README](PageConfigRebaseExtension/README.md#set-up-an-environment-once-per-environment)).
 
