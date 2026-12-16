@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page Configuration Rebase</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 128 128" width="26" height="26" aria-hidden="true"><rect width="128" height="128" rx="26" fill="#3B5BDB"/><path fill="#fff" fill-rule="evenodd" d="M36 26H70A28 28 0 0 1 70 82H58V102H36Z M58 44V64H69A10 10 0 0 0 69 44Z"/></svg></span>
+      <span>Page Configuration Rebase</span>
+    </div>
+    <div id="who" class="who" hidden>
+      <span id="who-text"></span>
+      <button id="btn-logout" class="btn ghost small" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. connect -->
+    <section id="view-connect" class="center" hidden>
+      <form id="connect-form" class="card narrow">
+        <h1>Connect to IFS Cloud</h1>
+        <p class="muted">Sign in with your own IFS user. The tool only reads page configurations and builds an XML for you to import.</p>
+        <p class="muted">It needs a SQL quick report titled <code>PAGECONFIG_REBASE_HEALTH</code> in the environment. If it is missing or out of date, the app shows the SQL to use after you sign in.</p>
+        <label>Application URL
+          <input id="in-url" type="url" required placeholder="https://your-env.ifs.cloud" autocomplete="url">
+        </label>
+        <label>Client ID
+          <input id="in-client" type="text" required placeholder="IAM client with PKCE enabled" autocomplete="off">
+        </label>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <label>Scope
+            <input id="in-scope" type="text" value="openid microprofile-jwt">
+          </label>
+        </details>
+        <div id="connect-error" class="alert error" hidden></div>
+        <button class="btn primary" type="submit">Sign in</button>
+        <div class="hint">
+          Register this redirect URI on the IAM client:
+          <code id="redirect-uri"></code>
+          <button type="button" class="btn ghost small" data-copy-from="redirect-uri">Copy</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. quick report check -->
+    <section id="view-report" class="center" hidden>
+      <div class="card wide" id="report-card"></div>
+    </section>
+
+    <!-- 3. work area -->
+    <section id="view-work" class="work" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2>Page configurations</h2>
+          <button id="btn-refresh" class="btn ghost small" type="button" title="Run the quick report again">Refresh</button>
+        </div>
+        <div id="list-summary" class="list-summary"></div>
+        <input id="filter" type="search" placeholder="Filter pages…" aria-label="Filter pages">
+        <ul id="page-list" class="page-list"></ul>
+      </aside>
+      <div id="detail" class="detail">
+        <div class="empty-state">
+          <p>Select a page on the left to review its configuration.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="merge.js"></script>
+  <script src="acp.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

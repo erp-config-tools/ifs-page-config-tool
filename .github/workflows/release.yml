@@ -1,0 +1,58 @@
+# Runs only in the public repo erp-config-tools/ifs-page-config-tool.
+# When the version in PageConfigRebaseExtension/manifest.json changes, it runs the tests, builds the store zip
+# and publishes a GitHub Release "v<version>" with two copies of the zip:
+#   PageConfigRebase-<version>.zip  and  PageConfigRebase.zip
+# so the latest one is always at
+#   https://github.com/erp-config-tools/ifs-page-config-tool/releases/latest/download/PageConfigRebase.zip
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ['PageConfigRebaseExtension/manifest.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository == 'erp-config-tools/ifs-page-config-tool'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the version
+        id: v
+        run: |
+          version=$(node -p "require('./PageConfigRebaseExtension/manifest.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists. Nothing to do."
+            echo "exists=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test
+        if: steps.v.outputs.exists != 'yes'
+        run: node PageConfigRebase/test/merge-moves.test.js
+
+      - name: Build the store zip
+        if: steps.v.outputs.exists != 'yes'
+        run: |
+          node PageConfigRebaseExtension/build-store.js
+          cp "PageConfigRebaseExtension/dist/PageConfigRebase-${{ steps.v.outputs.version }}.zip" PageConfigRebaseExtension/dist/PageConfigRebase.zip
+
+      - name: Publish the release
+        if: steps.v.outputs.exists != 'yes'
+        run: |
+          v="${{ steps.v.outputs.version }}"
+          gh release create "v$v" \
+            "PageConfigRebaseExtension/dist/PageConfigRebase-$v.zip" \
+            "PageConfigRebaseExtension/dist/PageConfigRebase.zip" \
+            --target "$GITHUB_SHA" \
+            --title "Page Configuration Rebase $v" \
+            --latest \
+            --notes "Store upload zip for version $v (no \"key\" in manifest.json). Load it unpacked for a test, or upload it to the Chrome Web Store / Edge Add-ons. Privacy policy: https://erp-config-tools.github.io/ifs-page-config-tool/privacy-policy.html"
