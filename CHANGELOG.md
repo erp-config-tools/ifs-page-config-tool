@@ -3,6 +3,15 @@
 All notable changes to Page Configuration Rebase. Versions match `version` in
 `PageConfigRebaseExtension/manifest.json` and the [Releases](https://github.com/erp-config-tools/ifs-page-config-tool/releases).
 
+## 1.7.6 - 2026-12-16
+
+- The downloaded file is now called the **rebased XML** everywhere in the app (it was "import XML").
+- Simple mode: steps 2 to 5 fold. The current step is open, a finished step folds to a one-line summary, and you
+  can open or fold any step.
+- Simple mode, Decisions: shows every change, with the automatic ones marked, and highlights the rows that need a
+  choice. The summary counts the changes applied automatically and the choices made.
+- Simple mode, Your IFS export: after the check you can still choose another file.
+
 ## 1.7.3 - 2026-12-16
 
 - **Expert mode** switch in the top bar, on by default and remembered in the browser.

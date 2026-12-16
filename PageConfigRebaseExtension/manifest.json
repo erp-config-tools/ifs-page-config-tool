@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Page Configuration Rebase",
   "short_name": "PageConfig Rebase",
-  "version": "1.7.3",
+  "version": "1.7.6",
   "description": "Finds IFS Cloud page configurations that are behind core, shows what changed, and builds an import XML to rebase them. Read-only.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt0fz8rjT7UCjmDOGDLmvPdWRSZ8YWMrGap2zdXTaw9JI+ID4jEzA7/xUwM0R/a91HSgyhLjxr5oiILlU1HTLbuBHHz/MXtXsodcaXOWTHbmmIKlhuZOg++Hw5kDWPhQQrAA/YDZ2VHVrRiuS+MkkT37/k8NU9hzNS+3VvxptqYMwQ3TXq2nJ+ts6m6yLi0d62sHXWJzi7c6rWKgUqhihBlEOIrZSMnSZkD48Tve1YEKs3MWnFohPYzDXXjRXd9bafB6BW6QshuIHi5uj6aVtok9AsFzmFsFXAsakfrMNIymKPu8fAfrnFIizupGiSUyY0wsXp2h82bI75CatxGS4cQIDAQAB",
   "icons": {

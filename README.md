@@ -19,7 +19,7 @@ It only reads from IFS.
    page configurations are behind core or need attention, using the IFS session you already have.
    Click **Open full review** to see each page.
 4. **Rebase a page.** Make the decisions the review asks for, upload the page's IFS export as a backup,
-   download the import XML, then import and publish it in IFS yourself. The tool never writes to IFS.
+   download the rebased XML, then import and publish it in IFS yourself. The tool never writes to IFS.
 
 **Expert mode** (the switch in the top bar, on by default) shows every page configuration with all details:
 overrides, layouts and change tables. Switch it off for **simple mode**: only the pages that need attention,

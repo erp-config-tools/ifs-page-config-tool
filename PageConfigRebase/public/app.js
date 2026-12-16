@@ -349,7 +349,7 @@
     }
     if (!row.BASELINE_CONTENT) {
       it.mode = 'core-removed';
-      note('warn', [mark('Core/cust'), ` no longer has this ${A}, but the `, mark(S), ' configuration still uses it. It is included in the import XML unchanged.'],
+      note('warn', [mark('Core/cust'), ` no longer has this ${A}, but the `, mark(S), ' configuration still uses it. It is included in the rebased XML unchanged.'],
         ['after importing and publishing, open the page in the page designer (', mark(S), ` context) and remove this ${A} or rebuild it.`]);
       return it;
     }
@@ -363,7 +363,7 @@
     if (!row.PUBLISHED_BASE_CONTENT) {
       it.mode = 'error';
       note('err', ['This ', mark(S), ` configuration has no record of what it was based on, so the tool cannot merge it.`],
-        ['in IFS, open the page in the page designer (', mark(S), ` context), open this ${A}, save and publish it. Then click `, b('Recheck'), ' here and download the import XML.']);
+        ['in IFS, open the page in the page designer (', mark(S), ` context), open this ${A}, save and publish it. Then click `, b('Recheck'), ' here and download the rebased XML.']);
       return it;
     }
     it.mode = 'rebase';
@@ -397,7 +397,7 @@
     const parts = [head];
     if (custom) parts.push(h('div', { class: 'note warn' },
       h('p', null, b('Custom pages are not supported. '), 'IFS exports custom pages with extra custom-page data, and they have no core/cust version ' +
-        'to rebase onto, so this tool does not build an import XML for them.'),
+        'to rebase onto, so this tool does not build a rebased XML for them.'),
       toFix(['open the page in the page designer and fix the items marked Behind there.'], 'warn')));
     // Unpublished work anywhere on the page blocks the upload: the IFS export carries only the published
     // version, and importing replaces all drafts of the page.
@@ -414,7 +414,7 @@
     for (const it of p.items) parts.push(renderItem(it));
 
     const ready = !(custom || unpublished.length || open || blocked || !exportable.length);
-    const dl = h('button', { class: 'btn primary', type: 'button', disabled: !(ready && p.backup), onclick: download, text: '2. Download import XML' });
+    const dl = h('button', { class: 'btn primary', type: 'button', disabled: !(ready && p.backup), onclick: download, text: '2. Download rebased XML' });
     // bottom bar: the whole page's "To fix" as a numbered checklist next to the buttons it refers to
     let note;
     // a healthy page (now listed too): nothing to import, so no checklist and no upload/download
@@ -428,8 +428,8 @@
       $('detail').replaceChildren(...parts);
       return;
     }
-    if (custom) note = h('div', { class: 'note-line' }, b('Custom pages are not supported'), ' - no import XML is built for this page.');
-    else if (blocked) note = h('div', { class: 'note-line err' }, b('Cannot build the import XML yet. '),
+    if (custom) note = h('div', { class: 'note-line' }, b('Custom pages are not supported'), ' - no rebased XML is built for this page.');
+    else if (blocked) note = h('div', { class: 'note-line err' }, b('Cannot build the rebased XML yet. '),
       'Fix the items with a red note in IFS first (see their "To fix"), then click ', b('Recheck'), '.');
     else {
       const step = (done, n, parts, cls) => h('li', { class: done ? 'done' : (cls || '') }, h('span', { class: 'tick', text: done ? '✓' : n }), h('span', null, parts));
@@ -440,7 +440,7 @@
         step(!conflicts.length || !open, '2', [conflicts.length ? ['make the decisions above', open ? ` (${open} open)` : ''] : ['no decisions needed'],
           restores ? ` · ${restores} override${restores === 1 ? '' : 's'} set to restore (optional)` : '']),
         step(!!p.backup, '3', ['in IFS, export this page configuration layout XML (or an App Configuration Package that contains it), then click ', b('1. Upload IFS export (backup)…')]),
-        step(!!p.downloaded, '4', ['click ', b('2. Download import XML')]),
+        step(!!p.downloaded, '4', ['click ', b('2. Download rebased XML')]),
         step(false, '5', ['in IFS, ', b('import it as a configuration file and publish it'), ', then click ', b('Recheck'), ' here'])];
       // collapsible: folded, the title line shows the next open step, so the bar takes little room
       const next = steps.find(li => !li.classList.contains('done'));
@@ -460,7 +460,7 @@
   }
 
   // ---------- simple mode: one page, fixed step by step ----------
-  //  1 published?  2 decisions (only the rows that need a choice)  3 the user's IFS export  4 download  5 import, publish, Recheck
+  //  1 published?  2 decisions (all changes; the highlighted rows need a choice)  3 the user's IFS export  4 download  5 import, publish, Recheck
   // A step opens only when the one before it is done. Overrides are not shown (and never restored) in simple mode.
   function renderSimplePage() {
     const p = state.page, rows = p.rows, r0 = rows[0], name = r0.PAGE_NAME || p.model;
@@ -492,31 +492,49 @@
     const needsImport = rebase.length > 0 || restores > 0;
     const after = p.items.flatMap(i => notesOf(i).filter(n => n.tone !== 'err'));
     const done1 = !unpublished.length, done2 = done1 && !blocked.length && !open, done3 = done2 && !!p.backup, done4 = done3 && !!p.downloaded;
-    const step = (n, title, status, summary, body) => h('section', { class: 'sstep ' + status },
-      h('header', null, h('span', { class: 'tick', text: status === 'done' ? '✓' : String(n) }), h('h3', { text: title }),
-        summary ? h('span', { class: 'ssum' }, summary) : null),
-      status === 'locked' || !body ? null : h('div', { class: 'sbody' }, body));
+    // steps 2-5 fold: the current step is open, a finished step folds to its one-line summary; the user can open or fold any of them.
+    // A user's choice holds only while the step keeps the same status, so a step folds by itself once it is finished.
+    p.stepOpen = p.stepOpen || {};
+    const step = (n, title, status, summary, body) => {
+      const canFold = n > 1 && status !== 'locked' && !!body;
+      const saved = p.stepOpen[n];
+      const isOpen = canFold ? (saved && saved.status === status ? saved.open : status === 'current') : status !== 'locked';
+      const toggle = () => { p.stepOpen[n] = { status, open: !isOpen }; const y = $('detail').scrollTop; renderSimplePage(); $('detail').scrollTop = y; };
+      const kids = [h('span', { class: 'tick', text: status === 'done' ? '✓' : String(n) }), h('h3', { text: title }),
+        summary ? h('span', { class: 'ssum' + (status === 'done' ? ' ok' : '') }, summary) : null,
+        canFold ? h('span', { class: 'chev', text: isOpen ? '▾' : '▸' }) : null];
+      return h('section', { class: 'sstep ' + status },
+        canFold ? h('button', { type: 'button', class: 'shead', 'aria-expanded': String(isOpen), title: isOpen ? 'Hide this step' : 'Show this step', onclick: toggle }, kids)
+          : h('header', null, kids),
+        isOpen && body ? h('div', { class: 'sbody' }, body) : null);
+    };
     const st = (done, prevDone) => done ? 'done' : prevDone ? 'current' : 'locked';
 
-    // 1. published
+    // 1. published (not foldable: when done it is just its one-line summary)
     parts.push(step(1, 'Everything is published', st(done1, true), done1 ? 'Everything on this page is published.' : null, done1 ? null : [
       h('p', null, 'Not published: ', unpublished.map((i, n) => [n ? ', ' : '', h('code', { text: i.key }), i.mode === 'excluded' ? ' (draft only)' : ' (unpublished changes)']), '.'),
-      p.recheck ? h('p', { class: 'muted', text: 'If you have just imported the import XML, it still needs to be published.' }) : null,
+      p.recheck ? h('p', { class: 'muted', text: 'If you have just imported the rebased XML, it still needs to be published.' }) : null,
       toFix(['in IFS, open the page in the page designer and ', b('publish'), ' it, or ', b('discard the draft'), ' if you don\'t need it. Then click ', b('Recheck'), '.'], 'err'),
       h('div', { class: 'row' }, recheckBtn(true))]));
 
-    // 2. decisions (problems the tool cannot get past are shown here too)
+    // 2. decisions: every change of every item (automatic ones included), the highlighted rows need a choice.
+    //    Problems the tool cannot get past are shown here too.
+    const withChanges = rebase.filter(i => i.result.changes.length);
+    const autoN = withChanges.reduce((n, i) => n + i.result.changes.filter(c => c.auto).length, 0);
+    const choiceN = withChoices.reduce((n, i) => n + i.result.changes.filter(c => !c.auto).length, 0);
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const s2 = st(done2, done1);
-    const s2sum = !done1 ? null : blocked.length ? null : !withChoices.length
-      ? (rebase.length ? 'Nothing to decide: every change is applied automatically.' : 'Nothing to decide.')
-      : open ? `${open} of ${withChoices.reduce((n, i) => n + i.result.changes.filter(c => !c.auto).length, 0)} still to choose` : 'All choices made.';
+    const s2sum = !done1 || blocked.length ? null : open ? `${open} of ${choiceN} still to choose`
+      : cap([autoN ? plural(autoN, 'change') + ' applied automatically' : '', choiceN ? plural(choiceN, 'choice') + ' made' : ''].filter(Boolean).join(', ') || 'nothing to change') + '.';
     const s2body = blocked.length ? [
       ...blocked.flatMap(i => i.notes.filter(n => n.tone === 'err').map(n => h('div', { class: 'sproblem' },
         h('div', { class: 'title' }, itemTitle(i.row)), h('p', null, n.what), toFix(n.fix, 'err')))),
       h('div', { class: 'row' }, recheckBtn(true))]
-      : withChoices.length ? [
-        h('p', { class: 'muted', text: 'Both sides changed the same thing. For each one, choose which version to keep.' }),
-        ...withChoices.map(i => h('div', { class: 'sgroup' }, h('div', { class: 'title' }, itemTitle(i.row)), renderChanges(i, ctx(i.row), true)))] : null;
+      : withChanges.length ? [
+        h('p', { class: 'muted', text: choiceN
+          ? 'Rows marked "automatic" are fixed for you. In the highlighted rows both sides changed the same thing: choose which version to keep.'
+          : 'Every change is fixed for you. Nothing to choose.' }),
+        ...withChanges.map(i => h('div', { class: 'sgroup' }, h('div', { class: 'title' }, itemTitle(i.row)), renderChanges(i, ctx(i.row))))] : null;
     parts.push(step(2, 'Decisions', s2, s2sum, s2body));
 
     if (!needsImport && done2) {
@@ -530,17 +548,18 @@
     // 3. the user's own IFS export (backup)
     const file = h('input', { type: 'file', accept: '.xml,.zip,application/xml,text/xml,application/zip', hidden: true, onchange: ev => { uploadBackup(ev.target.files[0]); ev.target.value = ''; } });
     const banner = exportCheckBanner();
-    parts.push(step(3, 'Your IFS export', st(done3, done2), done3 ? ['Checked: ', h('code', { text: p.backup.label })] : null, done3 ? null : [
-      h('p', null, 'In IFS, export this page configuration layout XML, or an App Configuration Package that contains it. Then choose that file here. ' +
-        'It is your backup, and the tool checks it against what it read from IFS.'),
+    parts.push(step(3, 'Your IFS export', st(done3, done2), done3 ? [h('code', { text: p.backup.label }), ' checked.'] : null, [
+      done3 ? h('p', null, 'It matches what the tool read from IFS, and it is your backup. To use a different export, choose another file.')
+        : h('p', null, 'In IFS, export this page configuration layout XML, or an App Configuration Package that contains it. Then choose that file here. ' +
+          'It is your backup, and the tool checks it against what it read from IFS.'),
       banner,
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => file.click(), text: banner ? 'Choose another file…' : 'Choose IFS export…' }), file)]));
+      h('div', { class: 'row' }, h('button', { class: 'btn' + (done3 ? '' : ' primary'), type: 'button', onclick: () => file.click(), text: banner || done3 ? 'Choose another file…' : 'Choose IFS export…' }), file)]));
 
     // 4. download
     const fileName = name + '_rebased.xml';
-    parts.push(step(4, 'Download the import XML', st(done4, done3), done4 ? ['Downloaded ', h('code', { text: fileName })] : null, [
-      done4 ? null : h('p', null, 'The import XML is your IFS export with the fixed layouts put in.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn' + (done4 ? '' : ' primary'), type: 'button', onclick: download, text: done4 ? 'Download again' : 'Download import XML' }))]));
+    parts.push(step(4, 'Download the rebased XML', st(done4, done3), done4 ? ['Downloaded ', h('code', { text: fileName }), '.'] : null, [
+      h('p', null, 'The rebased XML contains the fixed layout changes. It needs to be imported in IFS.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn' + (done4 ? '' : ' primary'), type: 'button', onclick: download, text: done4 ? 'Download again' : 'Download rebased XML' }))]));
 
     // 5. import and publish in IFS, then Recheck
     parts.push(step(5, 'Import and publish in IFS', done4 ? 'current' : 'locked', null, [
@@ -678,7 +697,7 @@
       h('ul', null, c.lines.map(l => h('li', { text: l }))));
     if (c.kind === 'admin') return h('div', { class: 'alert error' },
       h('strong', { text: 'This tool is not up to date with this IFS version. Contact your administrator. ' }),
-      `The IFS export "${c.file}" is current, but its format or values differ from what this tool expects, so no import XML can be built. Details for the administrator:`,
+      `The IFS export "${c.file}" is current, but its format or values differ from what this tool expects, so no rebased XML can be built. Details for the administrator:`,
       h('ul', null, c.lines.map(l => h('li', { text: l }))));
     return c.notes && c.notes.length ? h('div', { class: 'alert info' }, h('ul', null, c.notes.map(l => h('li', { text: l })))) : null;
   }
@@ -697,8 +716,8 @@
       what: ['Field ', b(m.attribute), ' no longer exists on ', m.entity, ' in projection ', m.projection, ', so the page may fail to load.'],
       fix: ['after importing and publishing, open the page in the page designer (', mark(c.scope), ' context) and remove field ', b(m.attribute), ' or replace it.'] }))];
     const noAction = it.configAdded
-      ? ['Custom element added by the ', mark(c.scope), ' configuration (no core/cust version). ', b('No action needed'), ' - it is included in the import XML unchanged.']
-      : ['Up to date. ', b('No action needed'), ' - it is included in the import XML unchanged. ', compared(c, true)];
+      ? ['Custom element added by the ', mark(c.scope), ' configuration (no core/cust version). ', b('No action needed'), ' - it is included in the rebased XML unchanged.']
+      : ['Up to date. ', b('No action needed'), ' - it is included in the rebased XML unchanged. ', compared(c, true)];
     const ch = it.mode === 'rebase' ? it.result.changes : [];
     // one "To fix" list per item (blocking fixes first, after-import fixes last), then short labelled rows, details folded
     if (it.mode === 'rebase' || notes.length) {
@@ -806,8 +825,8 @@
     const th = (parts, t2) => h('th', { title: t2 }, parts, tipIcon(t2));
     const restored = new Set(restoredIds(it)), Bshort = c.base === 'global' ? 'global' : 'core/cust';
     T.choice = [`Optional. Keep ${c.scope}: the configuration stays as it is (default).`,
-      `Restore ${Bshort}: put this back to the ${B} version in the import XML.`,
-      'Restored rows are included when you download the import XML; nothing is restored unless you choose it.'].join('\n');
+      `Restore ${Bshort}: put this back to the ${B} version in the rebased XML.`,
+      'Restored rows are included when you download the rebased XML; nothing is restored unless you choose it.'].join('\n');
     const choice = x => h('div', { class: 'choice', role: 'group', 'aria-label': 'Restore choice' },
       h('button', { type: 'button', 'aria-pressed': String(!restored.has(x.id)), onclick: () => restoreChoice(it, x.id, 'config'), text: `Keep ${c.scope}` }),
       h('button', { type: 'button', 'aria-pressed': String(restored.has(x.id)), onclick: () => restoreChoice(it, x.id, 'core'), text: `Restore ${Bshort}` }));
@@ -822,7 +841,7 @@
       h('summary', { title: tip }, b('Overrides '), baseName(c), ` · ${counts}`, it.mode === 'rebase' ? ' (after the import)' : '',
         restored.size ? ` · ${restored.size} to restore` : '', ' ', tipIcon(tip)),
       table, list.length > 80 ? h('p', { class: 'muted', text: `…and ${list.length - 80} more.` }) : null,
-      h('p', { class: 'muted' }, `To get the ${B} version back, choose `, b(`Restore ${Bshort}`), ' on the row; it is then included in the import XML. ' +
+      h('p', { class: 'muted' }, `To get the ${B} version back, choose `, b(`Restore ${Bshort}`), ' on the row; it is then included in the rebased XML. ' +
         'Or change it back in the page designer (', mark(c.scope), ' context) and publish.'));
   }
   const b = t => h('strong', { text: t });
@@ -870,7 +889,7 @@
   // What to do about a Behind item: entries for the item's numbered "To fix" list
   function rebaseSteps(c, changes, open) {
     const dec = changes.filter(x => !x.auto).length;
-    const follow = ['follow steps 3–5 in ', b('To fix this page'), ' (upload the IFS export, download the import XML, import and publish it)',
+    const follow = ['follow steps 3–5 in ', b('To fix this page'), ' (upload the IFS export, download the rebased XML, import and publish it)',
       changes.length ? '' : `. That marks this ${c.art} as up to date; users won't see any difference`];
     return dec ? [['choose ', b(`Keep ${c.scope}`), ' or ', b(`Take ${c.base}`), ` for the ${dec === 1 ? 'highlighted row' : dec + ' highlighted rows'} in the table`,
       open ? ` (${open} still open)` : ' (all chosen)'], ['then ', ...follow]] : [follow];
@@ -1131,7 +1150,7 @@
 
     // self-check: read it back the way the importer will
     const doc = parseXml(out);
-    if (!doc) throw new Error('Self-check failed: the import XML does not parse');
+    if (!doc) throw new Error('Self-check failed: the rebased XML does not parse');
     const orig = parseXml(raw);
     if (kids(orig.documentElement).join() !== kids(doc.documentElement).join() ||
         kids(child(orig.documentElement, 'WEB_PAGE_BUNDLE')).join() !== kids(child(doc.documentElement, 'WEB_PAGE_BUNDLE')).join())

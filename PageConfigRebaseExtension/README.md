@@ -5,7 +5,7 @@ no Node.js and no local server. Click the toolbar icon and the app opens in its 
 
 Everything works as in the web version: PKCE sign-in with your own IFS user, the
 `PAGECONFIG_REBASE_HEALTH` quick report check, issues, review and decisions, publish-first rule,
-backup upload with its checks, import XML download, Recheck, and the **Expert mode** switch
+backup upload with its checks, rebased XML download, Recheck, and the **Expert mode** switch
 (off = simple mode: only the pages that need attention, fixed step by step).
 
 ## Install
