@@ -8,7 +8,8 @@ It only reads from IFS.
 
 ## Get started
 
-1. **Install the extension.** Download [PageConfigRebase.zip](https://github.com/erp-config-tools/ifs-page-config-tool/releases/latest/download/PageConfigRebase.zip)
+1. **Install the extension.** In Chrome, add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/hfbbdhkjilmjinpigjkjnnebffmoadcj) and pin the icon.
+   For Edge, or to load it yourself: download [PageConfigRebase.zip](https://github.com/erp-config-tools/ifs-page-config-tool/releases/latest/download/PageConfigRebase.zip)
    and unzip it to a folder you will keep. In `chrome://extensions` or `edge://extensions`, turn on
    **Developer mode**, click **Load unpacked** and select that folder. Pin the icon.
 2. **Create the quick report in IFS (once per environment).** Create a SQL quick report titled
@@ -47,6 +48,7 @@ To sign in without an open IFS tab, add an IAM client with PKCE (see the
 | [`docs/`](docs/) | Public pages (privacy policy), served with GitHub Pages |
 
 - **Privacy policy:** [PRIVACY.md](PRIVACY.md) (web version: [privacy-policy.html](https://erp-config-tools.github.io/ifs-page-config-tool/privacy-policy.html))
+- **Chrome Web Store:** [Page Configuration Rebase for IFS Cloud](https://chromewebstore.google.com/detail/hfbbdhkjilmjinpigjkjnnebffmoadcj)
 - **Download the latest version:** [PageConfigRebase.zip](https://github.com/erp-config-tools/ifs-page-config-tool/releases/latest/download/PageConfigRebase.zip) (all versions: [Releases](https://github.com/erp-config-tools/ifs-page-config-tool/releases))
 - **Build the store zip yourself:** `cd PageConfigRebaseExtension && node build-store.js`
 - **Changes:** [CHANGELOG.md](CHANGELOG.md)
