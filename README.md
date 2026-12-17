@@ -54,7 +54,7 @@ To sign in without an open IFS tab, add an IAM client with PKCE (see the
 
 Free and open source (MIT). Tested with IFS Cloud 26R1; other releases may work but have not been tested yet.
 
-This is an independent tool. It is not made, endorsed or supported by IFS. IFS and IFS Cloud are
+This is an independent tool. It is not affiliated with, made, endorsed or supported by IFS. IFS and IFS Cloud are
 trademarks of their owner.
 
 ## License

@@ -1,7 +1,13 @@
 # Changelog
 
-All notable changes to Page Configuration Rebase. Versions match `version` in
+All notable changes to Page Configuration Rebase for IFS Cloud. Versions match `version` in
 `PageConfigRebaseExtension/manifest.json` and the [Releases](https://github.com/erp-config-tools/ifs-page-config-tool/releases).
+
+## 1.7.7 - 2026-12-17
+
+- Renamed to **Page Configuration Rebase for IFS Cloud** (extension name, toolbar tooltip and page titles), so it
+  is easier to find when searching for IFS Cloud. The extension ID is unchanged.
+- States that the tool is not affiliated with or endorsed by IFS.
 
 ## 1.7.6 - 2026-12-16
 

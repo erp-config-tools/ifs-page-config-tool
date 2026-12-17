@@ -1,4 +1,4 @@
-# Page Configuration Rebase - Chrome / Edge extension
+# Page Configuration Rebase for IFS Cloud - Chrome / Edge extension
 
 The same app as [`../PageConfigRebase`](../PageConfigRebase/README.md), packaged as a browser extension:
 no Node.js and no local server. Click the toolbar icon and the app opens in its own tab.

@@ -1,4 +1,4 @@
-# Privacy policy - Page Configuration Rebase (browser extension)
+# Privacy policy - Page Configuration Rebase for IFS Cloud (browser extension)
 
 _Last updated: 15 December 2026_
 

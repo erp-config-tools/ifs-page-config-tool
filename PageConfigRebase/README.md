@@ -1,4 +1,4 @@
-# Page Configuration Rebase
+# Page Configuration Rebase for IFS Cloud
 
 Finds IFS Cloud Aurena page configurations that are out of date with core (Behind / conflicts),
 shows what changed, lets you decide the real conflicts, and produces an App Configuration
